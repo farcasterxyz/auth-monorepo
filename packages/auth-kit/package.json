@@ -40,7 +40,7 @@
     "react-dom": "^18.2.43",
     "typescript": "^5.2.2",
     "viem": "^2.29.2",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "vite-plugin-dts": "^4.5.4"
   },
   "peerDependencies": {

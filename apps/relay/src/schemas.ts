@@ -55,7 +55,7 @@ export const authenticateRequestSchema = {
     },
     username: {
       type: "string",
-      pattern: "^[a-z0-9][a-z0-9-]{0,15}$|^[a-z0-9][a-z0-9-]{0,15}\\.eth$",
+      pattern: "^[a-z0-9][a-z0-9-]{0,15}(\\.eth|\\.base\\.eth)?$",
     },
     bio: {
       type: "string",

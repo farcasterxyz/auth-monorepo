@@ -211,7 +211,7 @@ function App() {
         message: string;
         signature: string;
         fid: number;
-        username: string;
+        username?: string;
         bio: string;
         displayName: string;
         pfpUrl: string;
@@ -274,7 +274,7 @@ function App() {
     isAuthenticated: boolean;
     profile: {
         fid: number;
-        username: string;
+        username?: string;
         bio: string;
         displayName: string;
         pfpUrl: string;

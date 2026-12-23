@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AuthClientError } from "@farcaster/auth-client";
+import { AuthClientError } from "@farcaster/auth-client";
 import useAppClient from "./useAppClient";
 
 export interface UseVerifySignInMessageArgs {
@@ -7,6 +7,10 @@ export interface UseVerifySignInMessageArgs {
   domain?: string;
   message?: string;
   signature?: `0x${string}`;
+  /**
+   * When set, verification fails unless the signed message names this fid.
+   */
+  fid?: number;
   onSuccess?: (statusData: UseVerifySignInMessageData) => void;
   onError?: (error?: AuthClientError) => void;
 }
@@ -22,6 +26,7 @@ export function useVerifySignInMessage({
   domain,
   message,
   signature,
+  fid,
   onSuccess,
   onError,
 }: UseVerifySignInMessageArgs) {
@@ -43,6 +48,7 @@ export function useVerifySignInMessage({
     if (appClient && nonce && domain && message && signature) {
       const {
         success,
+        fid: verifiedFid,
         isError: isVerifyError,
         error: verifyError,
       } = await appClient.verifySignInMessage({
@@ -55,13 +61,18 @@ export function useVerifySignInMessage({
         setIsError(true);
         setError(verifyError);
         onError?.(verifyError);
+      } else if (fid !== undefined && fid !== verifiedFid) {
+        const fidError = new AuthClientError("unauthorized", "Invalid fid");
+        setIsError(true);
+        setError(fidError);
+        onError?.(fidError);
       } else {
         setValidSignature(success);
         setIsSuccess(true);
         onSuccess?.({ message, signature, validSignature: success });
       }
     }
-  }, [appClient, nonce, domain, message, signature, onSuccess, onError]);
+  }, [appClient, nonce, domain, message, signature, fid, onSuccess, onError]);
 
   useEffect(() => {
     resetState();

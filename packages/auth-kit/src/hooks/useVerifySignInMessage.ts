@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthClientError } from "@farcaster/auth-client";
 import useAppClient from "./useAppClient";
 
@@ -36,6 +36,7 @@ export function useVerifySignInMessage({
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [isError, setIsError] = useState<boolean>(false);
   const [error, setError] = useState<AuthClientError>();
+  const latestInputs = useRef<unknown[]>([]);
 
   const resetState = useCallback(async () => {
     setIsError(false);
@@ -46,6 +47,8 @@ export function useVerifySignInMessage({
 
   const verifySignInMessage = useCallback(async () => {
     if (appClient && nonce && domain && message && signature) {
+      const inputs = [appClient, nonce, domain, message, signature, fid];
+      latestInputs.current = inputs;
       const {
         success,
         fid: verifiedFid,
@@ -57,6 +60,9 @@ export function useVerifySignInMessage({
         message,
         signature,
       });
+      // Drop the result if a check with other inputs started while this one was pending. New
+      // callbacks alone don't count, so callers can pass inline functions.
+      if (latestInputs.current.some((input, i) => input !== inputs[i])) return;
       if (isVerifyError) {
         setIsError(true);
         setError(verifyError);

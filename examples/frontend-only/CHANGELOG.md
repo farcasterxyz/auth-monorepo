@@ -1,5 +1,12 @@
 # frontend-only
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies [df968ea]
+  - @farcaster/auth-kit@0.8.3
+
 ## 0.0.4
 
 ### Patch Changes

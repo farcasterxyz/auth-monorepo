@@ -1,5 +1,11 @@
 # @farcaster/auth-kit
 
+## 0.8.3
+
+### Patch Changes
+
+- df968ea: Check the relay response against the verified sign in message
+
 ## 0.8.2
 
 ### Patch Changes

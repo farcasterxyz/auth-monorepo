@@ -1,5 +1,12 @@
 # with-next-auth
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [df968ea]
+  - @farcaster/auth-kit@0.8.3
+
 ## 0.1.4
 
 ### Patch Changes

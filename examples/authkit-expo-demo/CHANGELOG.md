@@ -1,5 +1,12 @@
 # authkit-expo-demo
 
+## 1.0.3
+
+### Patch Changes
+
+- Updated dependencies [df968ea]
+  - @farcaster/auth-kit@0.8.3
+
 ## 1.0.2
 
 ### Patch Changes

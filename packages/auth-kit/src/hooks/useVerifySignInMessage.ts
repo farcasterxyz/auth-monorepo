@@ -8,9 +8,10 @@ export interface UseVerifySignInMessageArgs {
   message?: string;
   signature?: `0x${string}`;
   /**
-   * When set, verification fails unless the signed message names this fid.
+   * When set, verification fails unless the signed message names this fid. Pass null when a fid
+   * was expected but is missing, so that verification fails.
    */
-  fid?: number;
+  fid?: number | null;
   onSuccess?: (statusData: UseVerifySignInMessageData) => void;
   onError?: (error?: AuthClientError) => void;
 }

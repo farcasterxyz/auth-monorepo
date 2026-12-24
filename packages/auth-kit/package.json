@@ -21,7 +21,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "lint": "biome check",
-    "lint:ci": "biome ci"
+    "lint:ci": "biome ci",
+    "test": "jest",
+    "test:ci": "jest --ci"
   },
   "dependencies": {
     "@farcaster/auth-client": "workspace:*",
@@ -34,10 +36,12 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.43",
+    "@types/react-test-renderer": "^18.3.1",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "@vitejs/plugin-react": "^4.7.0",
     "react": "^18.2.43",
     "react-dom": "^18.2.43",
+    "react-test-renderer": "^18.3.1",
     "typescript": "^5.2.2",
     "viem": "^2.29.2",
     "vite": "^6.4.6",

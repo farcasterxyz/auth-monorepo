@@ -68,7 +68,7 @@ export function useSignIn(args: UseSignInArgs) {
     domain,
     message: statusData?.message,
     signature: statusData?.signature,
-    fid: statusData?.fid,
+    fid: statusData?.fid ?? null,
     onError,
   });
 

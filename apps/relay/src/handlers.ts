@@ -1,7 +1,7 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import type { Hex } from "viem";
 import { AUTH_KEY, URL_BASE } from "./env";
-import { generateSiweNonce } from "viem/siwe";
+import { generateSiweNonce, parseSiweMessage } from "viem/siwe";
 
 export type CreateChannelRequest = {
   siweUri: string;
@@ -57,6 +57,16 @@ export type RelaySession = {
 // Well known domains that use SIWF signatures and are phishing targets.
 const RESTRICTED_DOMAINS = ["farcaster.xyz"];
 
+const FID_URI_REGEX = /^farcaster:\/\/fid\/([1-9]\d*)\/?$/;
+
+// The fids named in the signed message. Verifiers accept a message with exactly one.
+const signedFids = (message: string): number[] => {
+  return (parseSiweMessage(message).resources ?? []).flatMap((resource) => {
+    const fid = resource.match(FID_URI_REGEX)?.[1];
+    return fid ? [Number(fid)] : [];
+  });
+};
+
 const constructUrl = (channelToken: string): string => {
   const params = { channelToken };
   const query = new URLSearchParams(params);
@@ -103,6 +113,11 @@ export async function authenticate(request: FastifyRequest<{ Body: AuthenticateR
 
   const channelToken = request.channelToken;
   const { message, signature, authMethod, fid, username, displayName, bio, pfpUrl } = request.body;
+
+  const fids = signedFids(message);
+  if (fids.length !== 1 || fids[0] !== fid) {
+    return reply.code(400).send({ error: "fid does not match signed message" });
+  }
 
   const addrs = await request.addresses.getAddresses(fid);
   if (addrs.isOk()) {
@@ -161,6 +176,6 @@ export async function handleError(error: FastifyError, request: FastifyRequest, 
   if (statusCode && statusCode < 500) {
     return reply.code(statusCode).send({ error: error.message });
   }
-  request.log.error({ err: error, errMsg: error.message, request }, "Server error");
+  request.log.error({ err: error, errMsg: error.message }, "Server error");
   return reply.code(500).send({ error: error.message });
 }

@@ -1,4 +1,6 @@
 import { RelayServer } from "./server";
+import { handleError } from "./handlers";
+import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import axios from "axios";
 import { jest } from "@jest/globals";
 
@@ -37,8 +39,24 @@ describe("relay server", () => {
     domain: "example.com",
   };
 
+  const signInMessage = (fidResources: string[]) =>
+    [
+      "example.com wants you to sign in with your Ethereum account:",
+      "0x63C378DDC446DFf1d831B9B96F7d338FE6bd4231",
+      "",
+      "Farcaster Auth",
+      "",
+      "URI: https://example.com",
+      "Version: 1",
+      "Chain ID: 10",
+      "Nonce: abcd1234",
+      "Issued At: 2023-10-01T00:00:00.000Z",
+      "Resources:",
+      ...fidResources.map((resource) => `- ${resource}`),
+    ].join("\n");
+
   const authenticateParams = {
-    message: "example.com wants you to sign in with your Ethereum account: [...]",
+    message: signInMessage(["farcaster://fid/1"]),
     signature:
       "0x9335c30585854d1bd7040dccfbb18bfecc9eba6ee18c55a3996ef0aca783fba832b13b05dc09beec99fc6477804113fd293c68c84ea350a11794cdc121c71fd51b",
     fid: 1,
@@ -385,6 +403,44 @@ describe("relay server", () => {
       });
     });
 
+    test("fid differs from the fid in the signed message", async () => {
+      let response = await http.post(
+        getFullUrl("/v1/channel/authenticate"),
+        { ...authenticateParams, message: signInMessage(["farcaster://fid/424242"]) },
+        {
+          headers: {
+            Authorization: `Bearer ${channelToken}`,
+            "X-Farcaster-Auth-Relay-Key": "some-shared-secret",
+          },
+        },
+      );
+      expect(response.status).toBe(400);
+      expect(response.data).toStrictEqual({ error: "fid does not match signed message" });
+
+      response = await http.get(getFullUrl("/v1/channel/status"), {
+        headers: { Authorization: `Bearer ${channelToken}` },
+      });
+      expect(response.data.state).toBe("pending");
+      expect(response.data.fid).toBeUndefined();
+    });
+
+    test("signed message without exactly one fid", async () => {
+      for (const fidResources of [[], ["farcaster://fid/1", "farcaster://fid/2"]]) {
+        const response = await http.post(
+          getFullUrl("/v1/channel/authenticate"),
+          { ...authenticateParams, message: signInMessage(fidResources) },
+          {
+            headers: {
+              Authorization: `Bearer ${channelToken}`,
+              "X-Farcaster-Auth-Relay-Key": "some-shared-secret",
+            },
+          },
+        );
+        expect(response.status).toBe(400);
+        expect(response.data).toStrictEqual({ error: "fid does not match signed message" });
+      }
+    });
+
     test("invalid pfpUrl", async () => {
       const response = await http.post(
         getFullUrl("/v1/channel/authenticate"),
@@ -517,6 +573,34 @@ describe("relay server", () => {
       });
       expect(response.status).toBe(500);
       expect(response.data).toStrictEqual({ error: "close error" });
+    });
+  });
+
+  describe("error logging", () => {
+    test("does not log the request", async () => {
+      const error = jest.fn();
+      const reply = { code: jest.fn().mockReturnThis(), send: jest.fn() };
+      const request = {
+        log: { error },
+        channelToken: "ABCD2345",
+        headers: {
+          authorization: "Bearer ABCD2345",
+          "x-farcaster-auth-relay-key": "some-shared-secret",
+        },
+      };
+
+      await handleError(
+        new Error("read error") as FastifyError,
+        request as unknown as FastifyRequest,
+        reply as unknown as FastifyReply,
+      );
+
+      expect(reply.code).toHaveBeenCalledWith(500);
+      expect(error).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(error.mock.calls[0]);
+      expect(logged).toContain("read error");
+      expect(logged).not.toContain("some-shared-secret");
+      expect(logged).not.toContain("ABCD2345");
     });
   });
 

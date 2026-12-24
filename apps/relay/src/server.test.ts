@@ -355,9 +355,40 @@ describe("relay server", () => {
       expect(response.status).toBe(400);
       expect(response.data).toStrictEqual({
         error: "Validation error",
-        message: 'body/username must match pattern "^[a-z0-9][a-z0-9-]{0,15}$|^[a-z0-9][a-z0-9-]{0,15}\\.eth$"',
+        message: 'body/username must match pattern "^[a-z0-9][a-z0-9-]{0,15}(\\.eth|\\.base\\.eth)?$"',
       });
     });
+
+    test.each(["alice", "alice.eth", "alice.base.eth", "abcdefghijklmnop.base.eth"])(
+      "accepts username %s",
+      async (username) => {
+        const response = await http.post(
+          getFullUrl("/v1/channel/authenticate"),
+          { ...authenticateParams, username },
+          {
+            headers: {
+              Authorization: `Bearer ${channelToken}`,
+              "X-Farcaster-Auth-Relay-Key": "some-shared-secret",
+            },
+          },
+        );
+        expect(response.status).toBe(201);
+        expect(response.data.username).toBe(username);
+      },
+    );
+
+    test.each(["!123", "alice.other.eth", "alice.base", "abcdefghijklmnopq.base.eth", "abcdefghijklmnopq.eth"])(
+      "rejects username %s",
+      async (username) => {
+        const response = await http.post(
+          getFullUrl("/v1/channel/authenticate"),
+          { ...authenticateParams, username },
+          { headers: { Authorization: `Bearer ${channelToken}` } },
+        );
+        expect(response.status).toBe(400);
+        expect(response.data.error).toBe("Validation error");
+      },
+    );
 
     test("invalid signature", async () => {
       const response = await http.post(

@@ -495,6 +495,18 @@ describe("relay server", () => {
       expect(response.data).toStrictEqual({ error: "update error" });
     });
 
+    test("custody lookup error does not include the RPC URL", async () => {
+      jest.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 401 }));
+      const response = await http.post(getFullUrl("/v1/channel/authenticate"), authenticateParams, {
+        headers: {
+          Authorization: `Bearer ${channelToken}`,
+          "X-Farcaster-Auth-Relay-Key": "some-shared-secret",
+        },
+      });
+      expect(response.status).toBe(500);
+      expect(response.data).toStrictEqual({ error: "Failed to read custody address" });
+    });
+
     test("expired channel", async () => {
       await httpServer.channels.close(channelToken);
       const response = await http.post(getFullUrl("/v1/channel/authenticate"), authenticateParams, {

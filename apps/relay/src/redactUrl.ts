@@ -22,3 +22,13 @@ export function maskRpcKey(rawUrl: string): string | undefined {
   }
   return `${url.protocol}//${url.host}${url.pathname.replace(rule.path, "$1redacted")}`;
 }
+
+// A URL inside a longer text, up to its query.
+const URL_IN_TEXT = /https?:\/\/[^\s"'`\\,;<>()?#]+/gi;
+
+/**
+ * Masks the RPC provider key in each URL in a text, such as a log line. The rest of the text stays the same.
+ */
+export function maskRpcKeysInText(text: string): string {
+  return text.replace(URL_IN_TEXT, (url) => maskRpcKey(url) ?? url);
+}

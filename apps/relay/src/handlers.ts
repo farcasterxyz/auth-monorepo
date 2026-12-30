@@ -146,6 +146,7 @@ export async function authenticate(request: FastifyRequest<{ Body: AuthenticateR
     }
     return reply.code(500).send({ error: channel.error.message });
   }
+  request.log.error({ err: addrs.error, errMsg: addrs.error.message }, "Address lookup failed");
   return reply.code(500).send({ error: addrs.error.message });
 }
 

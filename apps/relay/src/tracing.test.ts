@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, jest, test } from "@jest/globals";
-import { maskRpcKey } from "./redactUrl";
+import { maskRpcKey, maskRpcKeysInText } from "./redactUrl";
 
 const KEY = "fakeAlchemyKey1234567";
 const TOKEN = "f0".repeat(20);
@@ -26,6 +26,14 @@ describe("maskRpcKey", () => {
     "not a url",
   ])("has nothing to mask in %s", (url) => {
     expect(maskRpcKey(url)).toBeUndefined();
+  });
+});
+
+describe("maskRpcKeysInText", () => {
+  test("masks each key and keeps the rest of the text", () => {
+    const text = (key: string, token: string) =>
+      `tried https://opt-mainnet.g.alchemy.com/v2/${key}?a=1,https://some-endpoint.optimism.quiknode.pro/${token} and https://mainnet.optimism.io/v2/something`;
+    expect(maskRpcKeysInText(text(KEY, TOKEN))).toBe(text("redacted", "redacted"));
   });
 });
 

@@ -52,7 +52,9 @@ describe("the configured RPC URL", () => {
     "https://rpc.example/v3/fakeKey",
     "https://rpc.example/fakeKey/",
     "https://rpc.example/?apikey=fakeKey",
+    "https://rpc.example/?apikey=fake,Key",
     "https://user:fakeKey@rpc.example",
+    "https://user:fake,Key@rpc.example/v3",
   ])("is masked for any provider: %s", (rpcUrl) => {
     const { maskRpcKey, maskRpcKeysInText } = withRpcUrl(rpcUrl);
     expect(maskRpcKey(rpcUrl)).toBe("https://rpc.example/redacted");
@@ -60,6 +62,18 @@ describe("the configured RPC URL", () => {
       "URL: https://rpc.example/redacted\\nRequest body: {}",
     );
     expect(maskRpcKey("https://other.example/v3/something")).toBeUndefined();
+  });
+
+  test("is masked up to its host for Alchemy too", () => {
+    const rpcUrl = `https://opt-mainnet.g.alchemy.com/v2/${KEY}/fakeKey`;
+    expect(withRpcUrl(rpcUrl).maskRpcKey(rpcUrl)).toBe("https://opt-mainnet.g.alchemy.com/redacted");
+  });
+
+  test("is masked in a text without its https://", () => {
+    const { maskRpcKeysInText } = withRpcUrl("rpc.example/v3/fakeKey");
+    expect(maskRpcKeysInText("Failed to parse URL from rpc.example/v3/fakeKey")).toBe(
+      "Failed to parse URL from redacted",
+    );
   });
 
   test.each(["https://mainnet.optimism.io", "https://mainnet.optimism.io/", "not a url"])(

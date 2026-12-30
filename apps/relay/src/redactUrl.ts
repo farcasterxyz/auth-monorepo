@@ -23,12 +23,14 @@ export function maskRpcKey(rawUrl: string): string | undefined {
   } catch {
     return undefined;
   }
-  const rule = BEFORE_KEY.find(({ host, path }) => url.hostname.endsWith(host) && path.test(url.pathname));
-  if (rule) {
-    return `${url.protocol}//${url.host}${url.pathname.replace(rule.path, "$1redacted")}`;
+  if (url.host === rpcHost) {
+    return `${url.protocol}//${url.host}/redacted`;
   }
-  return url.host === rpcHost ? `${url.protocol}//${url.host}/redacted` : undefined;
+  const rule = BEFORE_KEY.find(({ host, path }) => url.hostname.endsWith(host) && path.test(url.pathname));
+  return rule && `${url.protocol}//${url.host}${url.pathname.replace(rule.path, "$1redacted")}`;
 }
+
+const maskedRpcUrl = rpcUrl ? maskRpcKey(OPTIMISM_RPC_URL) : "redacted";
 
 // A URL inside a longer text.
 const URL_IN_TEXT = /https?:\/\/[^\s"'`\\,;<>()]+/gi;
@@ -37,5 +39,7 @@ const URL_IN_TEXT = /https?:\/\/[^\s"'`\\,;<>()]+/gi;
  * Masks the RPC provider key in each URL in a text, such as a log line. The rest of the text stays the same.
  */
 export function maskRpcKeysInText(text: string): string {
-  return text.replace(URL_IN_TEXT, (url) => maskRpcKey(url) ?? url);
+  // viem prints the configured URL as it is, and a key in it can hold a character that ends a URL in the text.
+  const masked = maskedRpcUrl ? text.replaceAll(OPTIMISM_RPC_URL, maskedRpcUrl) : text;
+  return masked.replace(URL_IN_TEXT, (url) => maskRpcKey(url) ?? url);
 }

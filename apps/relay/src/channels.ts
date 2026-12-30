@@ -49,7 +49,7 @@ export class ChannelStore<T> {
   }
 
   async clear() {
-    return this.redis.flushall();
+    return this.redis.flushdb();
   }
 
   async stop() {

@@ -17,7 +17,8 @@ function getFullUrl(path: string) {
 
 beforeAll(async () => {
   httpServer = new RelayServer({
-    redisUrl: "redis://localhost:6379",
+    // Test files run at the same time and clear their Redis database, so each file has its own.
+    redisUrl: "redis://localhost:6379/2",
     ttl: 3600,
     corsOrigin: "*",
   });

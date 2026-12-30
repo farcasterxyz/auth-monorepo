@@ -32,9 +32,42 @@ describe("maskRpcKey", () => {
 describe("maskRpcKeysInText", () => {
   test("masks each key and keeps the rest of the text", () => {
     const text = (key: string, token: string) =>
-      `tried https://opt-mainnet.g.alchemy.com/v2/${key}?a=1,https://some-endpoint.optimism.quiknode.pro/${token} and https://mainnet.optimism.io/v2/something`;
-    expect(maskRpcKeysInText(text(KEY, TOKEN))).toBe(text("redacted", "redacted"));
+      `tried https://opt-mainnet.g.alchemy.com/v2/${key},https://some-endpoint.optimism.quiknode.pro/${token} and https://mainnet.optimism.io/v2/something?a=1`;
+    expect(maskRpcKeysInText(text(`${KEY}?a=1`, TOKEN))).toBe(text("redacted", "redacted"));
   });
+});
+
+describe("the configured RPC URL", () => {
+  const withRpcUrl = (rpcUrl: string) => {
+    let redactUrl!: typeof import("./redactUrl");
+    jest.isolateModules(() => {
+      jest.doMock("./env", () => ({ OPTIMISM_RPC_URL: rpcUrl }));
+      redactUrl = require("./redactUrl");
+    });
+    jest.dontMock("./env");
+    return redactUrl;
+  };
+
+  test.each([
+    "https://rpc.example/v3/fakeKey",
+    "https://rpc.example/fakeKey/",
+    "https://rpc.example/?apikey=fakeKey",
+    "https://user:fakeKey@rpc.example",
+  ])("is masked for any provider: %s", (rpcUrl) => {
+    const { maskRpcKey, maskRpcKeysInText } = withRpcUrl(rpcUrl);
+    expect(maskRpcKey(rpcUrl)).toBe("https://rpc.example/redacted");
+    expect(maskRpcKeysInText(`URL: ${rpcUrl}\\nRequest body: {}`)).toBe(
+      "URL: https://rpc.example/redacted\\nRequest body: {}",
+    );
+    expect(maskRpcKey("https://other.example/v3/something")).toBeUndefined();
+  });
+
+  test.each(["https://mainnet.optimism.io", "https://mainnet.optimism.io/", "not a url"])(
+    "has nothing to mask in %s",
+    (rpcUrl) => {
+      expect(withRpcUrl(rpcUrl).maskRpcKey(rpcUrl)).toBeUndefined();
+    },
+  );
 });
 
 describe("tracing", () => {

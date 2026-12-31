@@ -1,7 +1,10 @@
 import { RelayServer } from "./server";
 import { handleError } from "./handlers";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
+import fs from "fs";
 import axios from "axios";
+import { createPublicClient, http as viemHttp } from "viem";
+import { optimism } from "viem/chains";
 import { jest } from "@jest/globals";
 
 let httpServer: RelayServer;
@@ -493,6 +496,30 @@ describe("relay server", () => {
       });
       expect(response.status).toBe(500);
       expect(response.data).toStrictEqual({ error: "update error" });
+    });
+
+    test("custody lookup error is logged, and the RPC key is in neither the log nor the reply", async () => {
+      const key = "fakeAlchemyKey1234567";
+      const transport = viemHttp(`https://opt-mainnet.g.alchemy.com/v2/${key}`);
+      const addresses = httpServer.addresses as unknown as { publicClient: unknown };
+      jest.replaceProperty(addresses, "publicClient", createPublicClient({ chain: optimism, transport }));
+      jest.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 401 }));
+      const write = jest.spyOn(fs, "write");
+      const response = await http.post(getFullUrl("/v1/channel/authenticate"), authenticateParams, {
+        headers: {
+          Authorization: `Bearer ${channelToken}`,
+          "X-Farcaster-Auth-Relay-Key": "some-shared-secret",
+        },
+      });
+      expect(response.status).toBe(500);
+      expect(response.data).toStrictEqual({ error: "Failed to read custody address" });
+
+      const line = write.mock.calls
+        .map(([, data]) => String(data))
+        .find((data) => data.includes("Address lookup failed"));
+      expect(line).toContain("Status: 401");
+      expect(line).toContain("https://opt-mainnet.g.alchemy.com/v2/redacted");
+      expect(line).not.toContain(key);
     });
 
     test("expired channel", async () => {

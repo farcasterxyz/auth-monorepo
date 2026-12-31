@@ -68,7 +68,8 @@ export class AddressService {
         args: [BigInt(fid ?? 0)],
       }),
       (error) => {
-        return new RelayError("unknown", error as Error);
+        // The reply carries this message, and viem puts the RPC URL, which can hold an API key, in its own message.
+        return new RelayError("unknown", { message: "Failed to read custody address", cause: error as Error });
       },
     );
   }

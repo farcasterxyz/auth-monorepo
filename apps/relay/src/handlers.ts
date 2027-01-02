@@ -55,7 +55,7 @@ export type RelaySession = {
 };
 
 // Well known domains that use SIWF signatures and are phishing targets.
-const RESTRICTED_DOMAINS = ["farcaster.xyz"];
+const RESTRICTED_DOMAINS = ["farcaster.xyz", "warpcast.com"];
 
 const FID_URI_REGEX = /^farcaster:\/\/fid\/([1-9]\d*)\/?$/;
 
@@ -81,7 +81,7 @@ export async function createChannel(request: FastifyRequest<{ Body: CreateChanne
     const acceptAuthAddress = request.body.acceptAuthAddress ?? true;
     const url = constructUrl(channelToken);
 
-    if (RESTRICTED_DOMAINS.find((d) => request.body.domain.includes(d))) {
+    if (RESTRICTED_DOMAINS.find((d) => request.body.domain.toLowerCase().includes(d))) {
       return reply.code(400).send({ error: "Domain not allowed" });
     }
 

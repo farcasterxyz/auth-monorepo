@@ -74,16 +74,16 @@ const constructUrl = (channelToken: string): string => {
 };
 
 export async function createChannel(request: FastifyRequest<{ Body: CreateChannelRequest }>, reply: FastifyReply) {
+  if (RESTRICTED_DOMAINS.find((d) => request.body.domain.toLowerCase().includes(d))) {
+    return reply.code(400).send({ error: "Domain not allowed" });
+  }
+
   const channel = await request.channels.open();
   if (channel.isOk()) {
     const channelToken = channel.value;
     const nonce = request.body.nonce ?? generateSiweNonce();
     const acceptAuthAddress = request.body.acceptAuthAddress ?? true;
     const url = constructUrl(channelToken);
-
-    if (RESTRICTED_DOMAINS.find((d) => request.body.domain.toLowerCase().includes(d))) {
-      return reply.code(400).send({ error: "Domain not allowed" });
-    }
 
     const update = await request.channels.update(channelToken, {
       state: "pending",
